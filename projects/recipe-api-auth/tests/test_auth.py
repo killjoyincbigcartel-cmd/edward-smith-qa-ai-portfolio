@@ -87,6 +87,28 @@ def test_cors_preflight_allows_authorization_header(client):
     assert "content-type" in allowed_headers
 
 
+def test_cors_rejects_wildcard_origin_configuration():
+    from app import parse_cors_origins
+
+    with pytest.raises(RuntimeError):
+        parse_cors_origins("*")
+
+
+def test_cors_rejects_origins_with_paths():
+    from app import parse_cors_origins
+
+    with pytest.raises(RuntimeError):
+        parse_cors_origins("https://example.com/app")
+
+
+def test_cors_accepts_multiple_exact_origins():
+    from app import parse_cors_origins
+
+    assert parse_cors_origins(
+        "http://localhost:5173, https://frontend.example.com/"
+    ) == ["http://localhost:5173", "https://frontend.example.com"]
+
+
 def auth_header(user_id, username, role, expired=False):
     expiration = datetime.now(timezone.utc) + timedelta(
         minutes=-1 if expired else 10
