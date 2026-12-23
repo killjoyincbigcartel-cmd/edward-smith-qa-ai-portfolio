@@ -1,21 +1,71 @@
 import os
 from datetime import datetime, timedelta, timezone
 from functools import wraps
+from urllib.parse import urlsplit
 
 import jwt
 from dotenv import load_dotenv
 from flask import Flask, g, jsonify, request
+from flask_cors import CORS
 from flask_caching import Cache
 from flask_sqlalchemy import SQLAlchemy
+from sqlalchemy import text
 from werkzeug.security import check_password_hash, generate_password_hash
 
 load_dotenv()
 
 app = Flask(__name__)
-app.config["SQLALCHEMY_DATABASE_URI"] = os.getenv(
-    "DATABASE_URL", "sqlite:///recipe_api.db"
+
+# Allow only exact browser origins supplied through CORS_ORIGINS.
+# Use a comma-separated list. Wildcards, paths, and non-HTTP(S) origins are rejected.
+def parse_cors_origins(raw_origins: str) -> list[str]:
+    origins = [
+        origin.strip().rstrip("/")
+        for origin in raw_origins.split(",")
+        if origin.strip()
+    ]
+
+    if not origins:
+        raise RuntimeError("CORS_ORIGINS must contain at least one explicit origin.")
+
+    for origin in origins:
+        parsed = urlsplit(origin)
+        if (
+            "*" in origin
+            or parsed.scheme not in ("http", "https")
+            or not parsed.netloc
+            or parsed.path
+            or parsed.query
+            or parsed.fragment
+            or parsed.username
+            or parsed.password
+        ):
+            raise RuntimeError(
+                "CORS_ORIGINS must contain exact HTTP(S) origins only; '*' and URL paths are not allowed."
+            )
+
+    return origins
+
+
+cors_origins = parse_cors_origins(
+    os.getenv("CORS_ORIGINS", "http://localhost:5173")
 )
+
+CORS(
+    app,
+    resources={r"/*": {"origins": cors_origins}},
+    allow_headers=["Content-Type", "Authorization"],
+    methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+)
+
+database_url = os.getenv("DATABASE_URL", "sqlite:///recipe_api.db")
+# Render and some providers still expose PostgreSQL URLs with the legacy scheme.
+if database_url.startswith("postgres://"):
+    database_url = database_url.replace("postgres://", "postgresql://", 1)
+
+app.config["SQLALCHEMY_DATABASE_URI"] = database_url
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {"pool_pre_ping": True}
 app.config["CACHE_TYPE"] = "SimpleCache"
 app.config["CACHE_DEFAULT_TIMEOUT"] = 30
 
@@ -135,6 +185,13 @@ def require_owner_or_admin(route_function):
 
 @app.get("/health")
 def health():
+    # Treat database connectivity as part of readiness for this API.
+    try:
+        db.session.execute(text("SELECT 1"))
+    except Exception:
+        db.session.rollback()
+        return jsonify({"status": "error", "database": "unavailable"}), 503
+
     return jsonify({"status": "ok"}), 200
 
 

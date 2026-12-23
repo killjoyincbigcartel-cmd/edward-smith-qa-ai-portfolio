@@ -5,3 +5,6 @@ python-dotenv
 Werkzeug
 pytest
 Flask-Caching==2.3.1
+Flask-Cors
+gunicorn
+psycopg2-binary
