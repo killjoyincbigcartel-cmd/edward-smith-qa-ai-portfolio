@@ -6,6 +6,7 @@ import pytest
 
 os.environ["JWT_SECRET"] = "test-secret-that-is-long-enough"
 os.environ["DATABASE_URL"] = "sqlite:///:memory:"
+os.environ["CORS_ORIGINS"] = "http://localhost:5173"
 
 from app import JWT_ALGORITHM, JWT_SECRET, Recipe, User, app, db, hash_password
 
@@ -46,6 +47,44 @@ def client():
         db.session.commit()
 
         yield app.test_client(), owner.id, stranger.id, admin.id, recipe.id
+
+
+def test_cors_allows_configured_frontend_origin(client):
+    test_client, _, _, _, _ = client
+    response = test_client.get(
+        "/health",
+        headers={"Origin": "http://localhost:5173"},
+    )
+
+    assert response.status_code == 200
+    assert response.headers["Access-Control-Allow-Origin"] == "http://localhost:5173"
+
+
+def test_cors_does_not_allow_unlisted_origin(client):
+    test_client, _, _, _, _ = client
+    response = test_client.get(
+        "/health",
+        headers={"Origin": "https://unlisted.example"},
+    )
+
+    assert "Access-Control-Allow-Origin" not in response.headers
+
+
+def test_cors_preflight_allows_authorization_header(client):
+    test_client, _, _, _, _ = client
+    response = test_client.options(
+        "/recipes",
+        headers={
+            "Origin": "http://localhost:5173",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "Authorization, Content-Type",
+        },
+    )
+
+    assert response.headers["Access-Control-Allow-Origin"] == "http://localhost:5173"
+    allowed_headers = response.headers["Access-Control-Allow-Headers"].lower()
+    assert "authorization" in allowed_headers
+    assert "content-type" in allowed_headers
 
 
 def auth_header(user_id, username, role, expired=False):
