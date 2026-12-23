@@ -28,7 +28,7 @@ The frontend can then use its Vite proxy at `/api`, which forwards requests to `
 ## Test
 
 ~~~bash
-pytest -q
+python -m pytest -q
 ~~~
 
 ## API routes
