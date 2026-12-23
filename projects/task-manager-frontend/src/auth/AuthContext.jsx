@@ -85,11 +85,18 @@ export function AuthProvider({ children, initialToken }) {
 
         if (!active || tokenRef.current !== activeToken) return;
 
-        const currentUser =
-          profile?.user ??
-          profile?.data?.user ??
-          profile?.data ??
-          profile;
+        let currentUser = profile;
+
+        if (profile && Object.prototype.hasOwnProperty.call(profile, "user")) {
+          currentUser = profile.user;
+        } else if (
+          profile?.data &&
+          Object.prototype.hasOwnProperty.call(profile.data, "user")
+        ) {
+          currentUser = profile.data.user;
+        } else if (profile?.data) {
+          currentUser = profile.data;
+        }
 
         if (
           !currentUser ||
