@@ -54,3 +54,19 @@ Acceptance criteria:
 - Confirm sends a delete request to the API.
 - A successful deletion removes the task from the visible list.
 - The backend prevents users from deleting another user's task.
+- A `403` response leaves the task visible and displays a not-allowed message.
+
+## US6 — Maintain an authenticated session
+
+As a user, I want the app to verify my session before showing protected pages.
+
+Acceptance criteria:
+- If no token is stored, opening a protected route redirects to login without a loading delay.
+- If a token is stored, protected routes show a loading state while `GET /auth/me` verifies it.
+- If the token is valid, the protected page appears without briefly showing the login page.
+- If the token is invalid or expired, the app clears the stored token and user state and redirects to login.
+- A protected API `401` clears the matching session and redirects to login.
+- A protected API `403` keeps the user signed in and displays the API's not-allowed message.
+- A temporary non-`401` profile-check failure does not invent a user or silently mark the token invalid; the user sees a retry option.
+- Login `401` responses are shown on the login form and do not invoke the global session-clearing handler.
+- Logout removes the token from local storage, clears the shared user state, and returns the user to login.
