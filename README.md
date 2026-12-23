@@ -28,6 +28,7 @@ I build and test responsive web applications, REST APIs, databases, and SaaS wor
 | [AI Resume Helper & Web Automation](projects/ai-resume-helper.md) | Python, Playwright, AI workflow | Dynamic-content automation, validation, and practical AI-assisted tooling |
 | [Envision Myricle](projects/envision-myricle.md) | Client e-commerce experience | Product workflows, quote requests, uploads, checkout, PWA behavior, and responsive QA |
 | [React Book Search](projects/react-book-search.md) | React and public APIs | Controlled inputs, API states, loading, empty, success, and error handling |
+| [Task Manager Frontend](projects/task-manager-frontend/README.md) | React, Vite, React Router, REST API | Registration and login UI, protected routes, task CRUD, API error handling, and responsive task workflows |
 
 ## QA portfolio
 
