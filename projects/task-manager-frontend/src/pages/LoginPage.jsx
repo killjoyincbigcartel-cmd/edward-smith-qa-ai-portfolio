@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 
 export default function LoginPage() {
-  const { login } = useAuth();
+  const { login, authMessage } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [email, setEmail] = useState("");
@@ -13,27 +13,35 @@ export default function LoginPage() {
 
   async function handleSubmit(event) {
     event.preventDefault();
+
+    if (loading) return;
+
     setError("");
     setLoading(true);
 
     try {
       await login({ email: email.trim(), password });
-      const destination = location.state?.from?.pathname || "/tasks";
+      const destination = location.state?.from || "/tasks";
       navigate(destination, { replace: true });
     } catch (err) {
+      // Invalid credentials are shown here; they do not log out an existing session.
       setError(err.message || "Unable to log in.");
     } finally {
       setLoading(false);
     }
   }
 
+  const sessionMessage = location.state?.message || authMessage;
+
   return (
     <main className="auth-page">
       <section className="panel auth-panel">
         <p className="eyebrow">Welcome back</p>
         <h1>Log in</h1>
-        {location.state?.message && (
-          <p className="notice notice-success">{location.state.message}</p>
+        {sessionMessage && (
+          <p className="notice notice-success" role="status">
+            {sessionMessage}
+          </p>
         )}
         {error && <p className="notice notice-error" role="alert">{error}</p>}
 
@@ -62,7 +70,11 @@ export default function LoginPage() {
             />
           </div>
 
-          <button className="button button-primary button-full" disabled={loading}>
+          <button
+            className="button button-primary button-full"
+            type="submit"
+            disabled={loading}
+          >
             {loading ? "Logging in..." : "Log in"}
           </button>
         </form>
