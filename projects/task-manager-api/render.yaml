@@ -1,0 +1,50 @@
+services:
+  - type: web
+    name: task-manager-api
+    runtime: python
+    region: ohio
+    plan: 0.5c-512mb
+    rootDir: projects/task-manager-api
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn --workers 1 --threads 4 --timeout 60 --bind 0.0.0.0:$PORT wsgi:app
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: task-manager-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXP_MINUTES
+        value: "60"
+      - key: CORS_ORIGINS
+        fromService:
+          name: task-manager-frontend
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
+
+  - type: web
+    name: task-manager-frontend
+    runtime: static
+    rootDir: projects/task-manager-frontend
+    buildCommand: npm install && npm run build
+    staticPublishPath: ./dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_BASE_URL
+        fromService:
+          name: task-manager-api
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: VITE_AUTH_PROFILE_PATH
+        value: /auth/me
+
+databases:
+  - name: task-manager-db
+    plan: 0.1c-256mb
+    region: ohio
