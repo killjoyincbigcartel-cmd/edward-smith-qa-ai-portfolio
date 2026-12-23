@@ -144,7 +144,7 @@ export default function TasksPage() {
           {visibleTasks.map((task) => (
             <TaskCard
               key={task.id}
-              task={task>
+              task={task}
               onToggle={handleToggle}
               onDelete={handleDelete}
             />
