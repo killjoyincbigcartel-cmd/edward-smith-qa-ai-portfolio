@@ -96,3 +96,21 @@ curl -i http://localhost:5000/recipes
 ```
 
 For a full write-and-refresh smoke check, see [CACHE_INVALIDATION_LAB.md](CACHE_INVALIDATION_LAB.md). Endpoints that should not be cached are listed in [NEVER_CACHE_ENDPOINTS.md](NEVER_CACHE_ENDPOINTS.md).
+
+## CORS configuration
+
+The API uses Flask-CORS and reads a comma-separated allowlist from `CORS_ORIGINS`.
+Set it to the exact browser origins that should be allowed to read API responses.
+Do not use `*`, and do not add a path or trailing slash to an origin.
+
+For local Vite development, the example environment file allows:
+
+```env
+CORS_ORIGINS=http://localhost:5173
+```
+
+For Render, set `CORS_ORIGINS` in the service's environment settings to include
+the actual deployed frontend origin, for example
+`http://localhost:5173,https://your-frontend.example` after replacing the
+placeholder with the real production origin. The production origin is not
+known from this repository, so it must be supplied before the live CORS check.
