@@ -160,6 +160,7 @@ export function AuthProvider({ children, initialToken }) {
     setAuthError("");
     setAuthMessage("");
     setIsChecking(true);
+    setCheckAttempt((attempt) => attempt + 1);
 
     return data;
   }, []);
