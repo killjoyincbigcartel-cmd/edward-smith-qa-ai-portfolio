@@ -39,9 +39,18 @@ The frontend expects the API routes and JSON structures documented in [`docs/api
 - [`docs/user-stories.md`](docs/user-stories.md): user stories and acceptance criteria
 - [`docs/api-contract.md`](docs/api-contract.md): frontend/backend contract
 
-## Authentication
+## Authentication behavior
 
-After login, the access token is stored in `localStorage` under the key `token`. Protected pages send it as a Bearer token in the `Authorization` header.
+- The access token is stored in `localStorage` under the key `token`.
+- Protected API requests send `Authorization: Bearer <token>`.
+- On startup, the AuthProvider checks a stored token with `GET /auth/me` before protected routes render.
+- While the check is running, protected routes show a loading state. No token redirects directly to login.
+- A protected-request `401` clears the stored token and shared user state, then the protected route redirects to login.
+- A `403` does not log the user out; the API's not-allowed message is shown and the user stays signed in.
+- Login and registration requests do not send a stored token and do not invoke the global `401` handler.
+- Logout clears the local token and shared auth state. The API is stateless, so the client does not need a server-side logout request.
+
+The matching API must implement `GET /auth/me` as described in the API contract. If its route has a different name, set `VITE_AUTH_PROFILE_PATH` in `.env`.
 
 ## Git milestone
 
