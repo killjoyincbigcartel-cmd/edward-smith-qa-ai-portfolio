@@ -117,13 +117,16 @@ known from this repository, so it must be supplied before the live CORS check.
 
 ## Deploying to Render
 
-The repository root contains a `render.yaml` Blueprint for this API. It provisions
-a Flask web service and a PostgreSQL database in the same region. The API runs
-under Gunicorn, uses the Render-provided `PORT`, and checks database readiness
-at `/health`.
+The repository root contains a `render.yaml` Blueprint for a free Render web
+service. The API runs under Gunicorn, uses Render's `PORT`, and checks database
+connectivity at `/health`. Render generates `JWT_SECRET`; do not put secret
+values in GitHub.
 
-The Blueprint generates `JWT_SECRET` inside Render and connects the database
-through Render's `fromDatabase` reference. Do not put secret values in GitHub.
+This free setup uses the API's default SQLite database. Render Free services
+have an ephemeral filesystem, so SQLite data can be lost whenever the service
+spins down, restarts, or redeploys. This is suitable for a coursework/demo API,
+not for production data. For durable production hosting, use a paid Render web
+service with a managed PostgreSQL database.
 
 ### CORS origins
 
@@ -153,8 +156,3 @@ curl -i https://YOUR-RECIPE-API.onrender.com/health \
 
 A successful response should include `HTTP 200`, `{"status":"ok"}`, and
 `Access-Control-Allow-Origin: http://localhost:5173`.
-
-**Hosting note:** Render's Free web services sleep when idle and lose local files
-on restart or redeploy. Free Postgres expires after 30 days. The checked-in
-Blueprint uses the lowest paid web and Postgres plans so the API database is
-durable; review the current Render pricing before applying it.
