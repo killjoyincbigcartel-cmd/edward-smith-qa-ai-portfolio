@@ -2,7 +2,7 @@
 
 The frontend is configured to call `/api` in development. The Vite proxy forwards those requests to `VITE_API_PROXY_TARGET` (default `http://127.0.0.1:5000`) and removes the `/api` prefix.
 
-All task routes require:
+All protected routes require:
 
 ```http
 Authorization: Bearer <access-token>
@@ -22,7 +22,7 @@ Request:
 }
 ```
 
-Expected success: `201 Created`. The response may include a message and user object.
+Expected success: `201 Created`. The response may include a message and user object. Registration is a public request and does not send an existing token.
 
 ### `POST /auth/login`
 
@@ -48,7 +48,33 @@ Expected success:
 }
 ```
 
-The frontend also accepts `token` as an alternate token property.
+The frontend also accepts `token` as an alternate token property. Login is a public request: it does not send a previously stored token, and a login `401` is displayed on the login form instead of invoking the global session-clearing handler.
+
+### `GET /auth/me`
+
+This endpoint is required by the frontend so it can verify a token after a page refresh and load the current user.
+
+Request:
+
+```http
+Authorization: Bearer <access-token>
+```
+
+Expected success:
+
+```json
+{
+  "user": {
+    "id": 1,
+    "name": "Taylor Example",
+    "email": "taylor@example.com"
+  }
+}
+```
+
+The frontend also accepts the user object directly. Return `401 Unauthorized` when the token is missing, expired, or invalid. Return `403 Forbidden` only when the token is valid but the authenticated user is not permitted to access a particular resource or action.
+
+The profile path can be changed with `VITE_AUTH_PROFILE_PATH` if the backend uses a different current-user route.
 
 ## Task object
 
@@ -133,9 +159,9 @@ Expected success: `200 OK`, returning the updated task object.
 
 Expected success: `204 No Content` (a `200` response with a JSON message is also handled).
 
-## Error response
+## Error responses
 
-For an API error, the frontend looks for:
+The frontend accepts either a flat error:
 
 ```json
 {
@@ -144,12 +170,24 @@ For an API error, the frontend looks for:
 }
 ```
 
-The HTTP status is retained in the frontend `ApiError`.
+or a nested error:
+
+```json
+{
+  "error": {
+    "code": "FORBIDDEN",
+    "message": "You do not own this task."
+  }
+}
+```
+
+The HTTP status, error code, and message are retained in the frontend `ApiError`.
 
 Common statuses:
+
 - `400`: invalid input
-- `401`: missing or invalid authentication
-- `403`: signed-in user is not allowed to perform the action
+- `401`: missing, expired, or invalid authentication; the frontend clears the matching stored session and redirects to login
+- `403`: the signed-in user is not allowed to perform the action; the frontend keeps the session and displays the API message
 - `404`: task does not exist or is not available to this user
 - `500`: server error
 
