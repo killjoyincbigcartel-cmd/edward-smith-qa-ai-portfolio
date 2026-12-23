@@ -5,6 +5,7 @@ from functools import wraps
 import jwt
 from dotenv import load_dotenv
 from flask import Flask, g, jsonify, request
+from flask_cors import CORS
 from flask_caching import Cache
 from flask_sqlalchemy import SQLAlchemy
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -12,6 +13,26 @@ from werkzeug.security import check_password_hash, generate_password_hash
 load_dotenv()
 
 app = Flask(__name__)
+
+# Allow only the exact frontend origins configured for this environment.
+# Use a comma-separated list in CORS_ORIGINS; wildcard origins are rejected.
+cors_origins = [
+    origin.strip().rstrip("/")
+    for origin in os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",")
+    if origin.strip()
+]
+
+if not cors_origins or any("*" in origin for origin in cors_origins):
+    raise RuntimeError(
+        "CORS_ORIGINS must contain one or more explicit origins; '*' is not allowed."
+    )
+
+CORS(
+    app,
+    resources={r"/*": {"origins": cors_origins}},
+    allow_headers=["Content-Type", "Authorization"],
+    methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+)
 app.config["SQLALCHEMY_DATABASE_URI"] = os.getenv(
     "DATABASE_URL", "sqlite:///recipe_api.db"
 )
