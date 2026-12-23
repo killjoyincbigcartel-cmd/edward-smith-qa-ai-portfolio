@@ -31,5 +31,5 @@ jobs:
         run: pytest -q
         env:
           JWT_SECRET: ci-test-secret
-          DATABASE_URL: sqlite:///:memory:
-          CORS_ORIGINS: http://localhost:5173
+          DATABASE_URL: "sqlite:///:memory:"
+          CORS_ORIGINS: "http://localhost:5173"
