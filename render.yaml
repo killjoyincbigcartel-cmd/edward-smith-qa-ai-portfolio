@@ -3,7 +3,7 @@ services:
     name: recipe-api-auth
     runtime: python
     region: ohio
-    plan: 0.5c-512mb
+    plan: free
     rootDir: projects/recipe-api-auth
     buildCommand: pip install -r requirements.txt
     startCommand: "gunicorn --workers 2 --threads 4 --timeout 60 --bind 0.0.0.0:$PORT app:app"
@@ -13,17 +13,5 @@ services:
         generateValue: true
       - key: JWT_EXP_MINUTES
         value: "60"
-      - key: DATABASE_URL
-        fromDatabase:
-          name: recipe-api-db
-          property: connectionString
       - key: CORS_ORIGINS
         value: http://localhost:5173
-
-databases:
-  - name: recipe-api-db
-    databaseName: recipe_api
-    plan: 0.1c-256mb
-    region: ohio
-    diskSizeGB: 1
-    ipAllowList: []
