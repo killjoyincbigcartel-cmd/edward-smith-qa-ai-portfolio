@@ -64,4 +64,8 @@ The frontend expects the API routes and JSON structures documented in [`docs/api
 - Login and registration requests do not send a stored token and do not invoke the global `401` handler.
 - Logout clears the local token and shared auth state. The API is stateless, so the client does not need a server-side logout request.
 
+### Security trade-offs
+
+This project stores the access token in `localStorage`, which keeps the implementation simple, but malicious JavaScript running in the app (for example, through an XSS vulnerability) could read the token. In a production system, an `HttpOnly`, `Secure`, appropriately `SameSite` cookie is a safer option because JavaScript cannot read it; cookie-based authentication should also include CSRF protections.
+
 The matching API implements `GET /auth/me`. If its route has a different name, set `VITE_AUTH_PROFILE_PATH` in `.env`.
